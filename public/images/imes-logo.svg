@@ -1,0 +1,44 @@
+<!-- ROBSPORT - Wordmark -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 80" role="img" aria-label="ROBSPORT">
+  <defs>
+    <!-- Dégradé sport pour 'SPORT' -->
+    <linearGradient id="grad-sport" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%"  stop-color="#3b82f6"/>  <!-- blue-500 -->
+      <stop offset="100%" stop-color="#06b6d4"/> <!-- cyan-500 -->
+    </linearGradient>
+
+    <!-- Accent diagonale (effet vitesse) -->
+    <linearGradient id="speed" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%"  stop-color="#4f46e5" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#4f46e5" stop-opacity="0.28"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Fond transparent (laisser vide pour s’intégrer partout) -->
+  <rect width="360" height="80" fill="none"/>
+
+  <!-- Bande diagonale de vitesse derrière le mot -->
+  <g transform="translate(0,0)">
+    <polygon fill="url(#speed)" points="190,12 350,12 335,32 175,32" />
+    <polygon fill="url(#speed)" points="175,48 335,48 320,68 160,68" />
+  </g>
+
+  <!-- Wordmark -->
+  <g font-family="Inter, Poppins, 'Segoe UI', Arial, sans-serif" font-weight="800" letter-spacing="0.5">
+    <!-- 'ROB' -->
+    <text x="18" y="53" font-size="38" fill="#111827">ROB</text>
+
+    <!-- Séparateur chevron (petite flèche) -->
+    <polygon points="120,29 132,40 120,51" fill="#ef4444"/>
+
+    <!-- 'SPORT' en dégradé -->
+    <text x="138" y="53" font-size="38" fill="url(#grad-sport)">SPORT</text>
+  </g>
+
+  <!-- Petit “tilt” sur le O pour l’énergie (anneau + disque) -->
+  <g transform="translate(138,0)">
+    <!-- Trouver la position du O (~x=80 si police monospacée ; on dessine un petit marqueur à droite du chevron) -->
+    <circle cx="112" cy="36" r="10" fill="none" stroke="url(#grad-sport)" stroke-width="4" transform="rotate(-12 112 36)"/>
+    <circle cx="118" cy="36" r="3" fill="#06b6d4" transform="rotate(-12 118 36)"/>
+  </g>
+</svg>

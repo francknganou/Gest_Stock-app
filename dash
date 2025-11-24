@@ -1,0 +1,249 @@
+@extends('layouts.app_modern')
+
+@section('content')
+<div class="max-w-7xl mx-auto p-6">
+    {{-- Titre + filtres --}}
+    <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-6">
+        <div>
+            <h1 class="text-2xl font-semibold text-gray-900">Tableau de bord des stocks</h1>
+            <p class="text-gray-500 text-sm">Suivi hebdomadaire des entrées/sorties et stock actuel.</p>
+        </div>
+
+        @php
+            $role = Auth::user()->role; // 'admin', 'comptable', 'employe'
+        @endphp
+        <div class="flex flex-wrap items-center gap-3">
+            @php
+                $role = Auth::user()->role; // 'admin', 'comptable', 'employe'
+            @endphp
+            {{-- Semaine --}}
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Semaine</label>
+                <input type="week" id="week" value="{{ now()->format('o-\WW') }}"
+                    class="border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring focus:border-indigo-400">
+            </div>
+
+            {{-- Boutique --}}
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Boutiques</label>
+                <select id="boutique_id"
+                    class="border rounded-lg px-3 py-2 text-sm min-w-[220px] focus:outline-none focus:ring focus:border-indigo-400"
+                    @if($role === 'employe' || $role === 'comptable') disabled @endif>
+                    @if($role === 'employe')
+                        <option>{{ Auth::user()->boutique->nom ?? 'Ma boutique' }}</option>
+                    @else
+                        <option value="">Toutes les boutiques</option>
+                        @foreach($boutiques as $b)
+                            <option value="{{ $b->id }}">{{ $b->nom }}</option>
+                        @endforeach
+                    @endif
+                </select>
+            </div>
+
+            {{-- Magasins --}}
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Magasins</label>
+                <select id="magasin_id"
+                    class="border rounded-lg px-3 py-2 text-sm min-w-[220px] focus:outline-none focus:ring focus:border-indigo-400"
+                    @if($role !== 'admin') disabled @endif>
+                    <option value="">Tous les magasins</option>
+                    @foreach($magasins as $m)
+                        <option value="{{ $m->id }}">{{ $m->nom }}</option>
+                    @endforeach
+                </select>
+            </div>
+
+            {{-- Employé --}}
+            @if($role !== 'employe')
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Employés</label>
+                <select id="employe_id"
+                    class="border rounded-lg px-3 py-2 text-sm min-w-[220px] focus:outline-none focus:ring focus:border-indigo-400"
+                    @if($role === 'comptable') @else @endif>
+                    <option value="">Tous les employés</option>
+                    @foreach($employes as $e)
+                        <option value="{{ $e->id }}">{{ $e->nom }}</option>
+                    @endforeach
+                </select>
+            </div>
+            @endif
+
+            <button id="resetBtn"
+                    class="inline-flex items-center gap-2 bg-gray-100 hover:bg-gray-200 text-gray-800 px-3 py-2 rounded-lg text-sm">
+                Réinitialiser
+            </button>
+        </div>
+    </div>
+
+    {{-- KPIs --}}
+    <div id="kpis" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+        <div class="bg-white rounded-2xl shadow p-4">
+            <div class="text-sm text-gray-500">Articles suivis</div>
+            <div id="kpi-articles" class="text-3xl font-semibold">0</div>
+        </div>
+        <div class="bg-white rounded-2xl shadow p-4">
+            <div class="text-sm text-gray-500">Entrées (semaine)</div>
+            <div id="kpi-entrees" class="text-3xl font-semibold">0</div>
+        </div>
+        <div class="bg-white rounded-2xl shadow p-4">
+            <div class="text-sm text-gray-500">Sorties (semaine)</div>
+            <div id="kpi-sorties" class="text-3xl font-semibold">0</div>
+        </div>
+        <div class="bg-white rounded-2xl shadow p-4">
+            <div class="text-sm text-gray-500">Stock actuel (total)</div>
+            <div id="kpi-stock" class="text-3xl font-semibold">0</div>
+        </div>
+    </div>
+
+    {{-- Message "pas de données" --}}
+    <div id="empty" class="hidden rounded-xl border border-dashed border-gray-300 bg-gray-50 p-8 mb-6 text-center text-gray-600">
+        Aucune donnée à afficher pour les filtres sélectionnés. Ajoutez des articles et des mouvements,
+        ou changez de semaine/boutique/employé.
+    </div>
+
+    {{-- Graphique --}}
+    <div class="bg-white rounded-2xl shadow p-4 mb-6">
+        <div class="flex items-center justify-between mb-3">
+            <h3 class="text-lg font-medium text-gray-900">Flux hebdomadaires</h3>
+            <canvas id="fluxChart" height="120"></canvas>
+        </div>
+        <div class="h-[360px]">
+            <canvas id="barChart"></canvas>
+        </div>
+    </div>
+
+    {{-- Tableau Top 10 --}}
+    <div class="bg-white rounded-2xl shadow p-4">
+        <div class="flex items-center justify-between mb-3">
+            <h3 class="text-lg font-medium text-gray-900">Top 10 des articles (par stock actuel)</h3>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="min-w-full text-sm">
+                <thead class="text-left text-gray-500 border-b">
+                    <tr>
+                        <th class="py-2 pr-4">Article</th>
+                        <th class="py-2 pr-4 text-right">Entrées (sem.)</th>
+                        <th class="py-2 pr-4 text-right">Sorties (sem.)</th>
+                        <th class="py-2 pr-4 text-right">Stock actuel</th>
+                    </tr>
+                </thead>
+                <tbody id="table-body"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+{{-- Chart.js --}}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+const weekEl     = document.getElementById('week');
+const boutiqueEl = document.getElementById('boutique_id');
+const employeEl  = document.getElementById('employe_id');
+const resetBtn   = document.getElementById('resetBtn');
+const emptyEl    = document.getElementById('empty');
+
+const kpiArticles = document.getElementById('kpi-articles');
+const kpiEntrees  = document.getElementById('kpi-entrees');
+const kpiSorties  = document.getElementById('kpi-sorties');
+const kpiStock    = document.getElementById('kpi-stock');
+
+document.addEventListener('DOMContentLoaded', () => {
+    const ctx = document.getElementById('fluxChart').getContext('2d');
+    const chart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: @json($chartLabels ?? []),
+            datasets: [
+                { label: 'Entrées', data: @json($chartEntrees ?? [] ) },
+                { label: 'Sorties', data: @json($chartSorties ?? [] ) }
+            ]
+        },
+        options: {
+            responsive: true,
+            scales: { y: { beginAtZero: true } }
+        }
+    });
+});
+
+let chart;
+
+function sum(arr){ return (arr || []).reduce((a,b)=> a + (parseFloat(b)||0), 0); }
+
+function loadData() {
+    const url = new URL("{{ route('dashboard.data') }}", window.location.origin);
+    if (weekEl.value)     url.searchParams.set('week', weekEl.value);
+    if (boutiqueEl.value) url.searchParams.set('boutique_id', boutiqueEl.value);
+    if (employeEl.value)  url.searchParams.set('employe_id', employeEl.value);
+
+    fetch(url).then(r => r.json()).then(data => {
+        const labels = data.labels || [];
+        const entrees = data.entrees || [];
+        const sorties = data.sorties || [];
+        const stocks  = data.stocks_actuels || [];
+
+        const noData = labels.length === 0;
+        emptyEl.classList.toggle('hidden', !noData);
+
+        // KPIs
+        kpiArticles.textContent = labels.length;
+        kpiEntrees.textContent  = sum(entrees);
+        kpiSorties.textContent  = sum(sorties);
+        kpiStock.textContent    = sum(stocks);
+
+        // Graphique
+        if (chart) chart.destroy();
+        const ctx = document.getElementById('barChart').getContext('2d');
+        chart = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels,
+                datasets: [
+                    { label: 'Entrées', data: entrees },
+                    { label: 'Sorties', data: sorties },
+                    { label: 'Stock actuel', data: stocks },
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { position: 'bottom' } },
+                scales: { y: { beginAtZero: true } }
+            }
+        });
+
+        // Tableau Top 10
+        const tbody = document.getElementById('table-body');
+        tbody.innerHTML = '';
+        labels.map((label, i) => ({
+            label,
+            entree: entrees[i] || 0,
+            sortie: sorties[i] || 0,
+            stock:  stocks[i]  || 0
+        }))
+        .sort((a,b) => b.stock - a.stock)
+        .slice(0, 10)
+        .forEach(row => {
+            const tr = document.createElement('tr');
+            tr.className = 'border-t';
+            tr.innerHTML = `
+                <td class="py-2 pr-4">${row.label}</td>
+                <td class="py-2 pr-4 text-right">${row.entree}</td>
+                <td class="py-2 pr-4 text-right">${row.sortie}</td>
+                <td class="py-2 pr-4 text-right font-semibold">${row.stock}</td>
+            `;
+            tbody.appendChild(tr);
+        });
+    });
+}
+
+[weekEl, boutiqueEl, employeEl].forEach(el => el.addEventListener('change', loadData));
+resetBtn.addEventListener('click', () => {
+    weekEl.value = "{{ now()->format('o-\WW') }}";
+    boutiqueEl.value = '';
+    employeEl.value = '';
+    loadData();
+});
+
+document.addEventListener('DOMContentLoaded', loadData);
+</script>
+@endsection

@@ -1,0 +1,106 @@
+/* ---- NAVBAR ---- */
+.navbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background-color: #0d3b66;
+    color: #fff;
+    padding: 10px 20px;
+    border-radius: 10px;
+}
+.navbar .left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.navbar .search-bar {
+    background: #fff;
+    border-radius: 20px;
+    border: none;
+    padding: 6px 14px;
+    width: 220px;
+    color: #0d3b66;
+}
+.navbar .right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+.navbar .icon-btn {
+    background: transparent;
+    border: none;
+    color: white;
+    cursor: pointer;
+    font-size: 16px;
+}
+.navbar .profile {
+    background: white;
+    color: #0d3b66;
+    border-radius: 50%;
+    font-weight: bold;
+    width: 35px;
+    height: 35px;
+    text-align: center;
+    line-height: 35px;
+}
+
+/* ---- FILTRES ---- */
+.filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 15px;
+    margin-top: 15px;
+}
+.filter label {
+    font-weight: 500;
+    color: #374151;
+}
+.filter select,
+.filter input {
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 14px;
+    color: #111827;
+}
+.filter select:disabled {
+    background-color: #f3f4f6;
+    color: #9ca3af;
+    cursor: not-allowed;
+}
+
+/* ---- MESSAGES FLOAT ---- */
+.chat-btn {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    background: #4b51ef;
+    color: white;
+    border-radius: 50%;
+    width: 55px;
+    height: 55px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 22px;
+    border: none;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+}
+.chat-btn::after {
+    content: '';
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    width: 10px;
+    height: 10px;
+    background: red;
+    border-radius: 50%;
+}
+
+/* ---- TABLES, CARDS, CHARTS ---- */
+.card {
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+    padding: 12px;
+}
